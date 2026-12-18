@@ -14,10 +14,6 @@ func LazerDefaultDir() string {
 		return d
 	}
 	switch runtime.GOOS {
-	case "windows":
-		if a := os.Getenv("APPDATA"); a != "" {
-			return filepath.Join(a, "osu")
-		}
 	case "darwin":
 		if h, err := os.UserHomeDir(); err == nil {
 			return filepath.Join(h, "Library", "Application Support", "osu")

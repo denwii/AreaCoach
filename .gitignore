@@ -1,0 +1,11 @@
+# Go build artifacts
+/AreaCoach
+*.test
+*.out
+
+# Packaged release artifacts
+/dist/
+
+# Operating system metadata
+.DS_Store
+Thumbs.db

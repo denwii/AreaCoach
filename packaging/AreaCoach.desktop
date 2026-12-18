@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=AreaCoach
+Comment=Find the tablet area that fits your osu! aim
+Exec=AreaCoach
+Icon=AreaCoach
+Terminal=false
+StartupNotify=true
+Categories=Utility;

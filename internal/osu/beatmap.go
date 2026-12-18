@@ -64,6 +64,27 @@ func (h *HitObject) StackedEndPos(stackOffset float64) Vec {
 	return Vec{h.EndPos.X - o, h.EndPos.Y - o}
 }
 
+// PathPositionAt returns the slider ball position at time t (unstacked).
+func (h *HitObject) PathPositionAt(t float64) Vec {
+	if h.Kind != KindSlider || h.path == nil || h.EndTime <= h.Time || h.Slides <= 0 {
+		return h.Pos
+	}
+	if t <= h.Time {
+		return h.Pos
+	}
+	if t >= h.EndTime {
+		return h.EndPos
+	}
+	span := (h.EndTime - h.Time) / float64(h.Slides)
+	p := (t - h.Time) / span
+	k := int(p)
+	f := p - float64(k)
+	if k%2 == 1 {
+		f = 1 - f
+	}
+	return h.Pos.Add(h.path.positionAt(f * h.path.distance))
+}
+
 // Beatmap is a parsed .osu file.
 type Beatmap struct {
 	FormatVersion  int
@@ -331,6 +352,53 @@ func (bm *Beatmap) DifficultyAdj(mods uint32, a Adjust) Difficulty {
 	d.Window50 = diffRange(float64(od), 200, 150, 100)
 	d.StackOffset = d.Scale * 6.4
 	return d
+}
+
+// DifficultyFor applies mods without lazer-specific difficulty overrides.
+func (bm *Beatmap) DifficultyFor(mods uint32) Difficulty {
+	return bm.DifficultyAdj(mods, Adjust{})
+}
+
+// BPM returns the dominant BPM by the time covered by each uninherited timing point.
+func (bm *Beatmap) BPM() float64 {
+	if len(bm.raw) == 0 {
+		return 0
+	}
+	end := bm.raw[len(bm.raw)-1].time
+	dur := map[float64]float64{}
+	var uninherited []TimingPoint
+	for _, tp := range bm.TimingPoints {
+		if tp.Uninherited && tp.BeatLength > 0 {
+			uninherited = append(uninherited, tp)
+		}
+	}
+	for i, tp := range uninherited {
+		next := end
+		if i+1 < len(uninherited) {
+			next = uninherited[i+1].Time
+		}
+		if next > tp.Time || i == len(uninherited)-1 {
+			dur[math.Round(tp.BeatLength*1000)/1000] += math.Max(next-tp.Time, 1)
+		}
+	}
+	best, bestDuration := 0.0, -1.0
+	for beatLength, duration := range dur {
+		if duration > bestDuration {
+			best, bestDuration = beatLength, duration
+		}
+	}
+	if best <= 0 {
+		return 0
+	}
+	return 60000 / best
+}
+
+// LengthMs returns the duration of the map in map time.
+func (bm *Beatmap) LengthMs() float64 {
+	if len(bm.raw) == 0 {
+		return 0
+	}
+	return bm.raw[len(bm.raw)-1].time - bm.raw[0].time
 }
 
 func min32(a, b float32) float32 {
